@@ -1,8 +1,8 @@
 [package]
 name = "jwa-merge"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "JWA-Merge — Android app that merges JW Library .jwlibrary backups (offline, personal tool)"
+authors = ["SifaKasena <sifa.collins@gmail.com>"]
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

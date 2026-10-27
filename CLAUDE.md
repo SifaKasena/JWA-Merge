@@ -62,3 +62,13 @@ Five canonical roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-fo
 ### Domain docs
 
 Single-context (`docs/GLOSSARY.md` + `docs/adr/`). See `docs/agents/domain.md`.
+
+## Tauri command conventions
+
+- Rust command parameters are snake_case; the TypeScript `invoke` call must use camelCase keys
+  (Tauri's default conversion). Example: Rust `cache_path` / `display_name` →
+  `invoke("inspect_backup_cmd", { cachePath, displayName })`. Never use snake_case keys in `invoke`.
+- Data structs sent to or from the frontend use `#[serde(rename_all = "camelCase")]`, and the TS
+  types mirror those camelCase names. Don't use `#[tauri::command(rename_all = "snake_case")]`.
+- When adding or changing a command, update the TS wrapper in the same change, and check that the
+  argument keys in `invoke` match the Rust parameter names converted to camelCase.

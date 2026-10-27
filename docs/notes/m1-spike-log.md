@@ -50,6 +50,32 @@ Notes / findings to record when tested:
 - No errors seen; cancel clean; `elapsedMs` filled on device (leave if unrecorded).
 - SPIKE code (rewritten in M4) kept in `src/spike/`, `src-tauri/src/spike.rs`; no manifest/capability changes needed.
 
+## Step 5
+
+> E4: Does `rusqlite` (`bundled` + `backup`) run on Android arm64? Proved by `inspect_backup` running on device.
+
+| Field | Value (fill after device test) |
+|---|---|
+| Summary appeared on phone (yes/no) | _to fill_ |
+| Fixture A counts equal sqlite3 (yes/no) | _to fill_ |
+| Fixture B counts equal sqlite3 (yes/no) | _to fill_ |
+| Inspect time for largest fixture (ms) | _to fill_ |
+| Non-backup file produced (kind / message) | _to fill_ |
+| Error text seen (exact wording) | _to fill_ |
+
+Notes:
+- `inspect_backup` runs inside `spawn_blocking`; `work_dir` = `app_cache_dir/inspect_work`; temp DB removed on exit paths by `jwl-core`.
+- First time `rusqlite` bundled opens a real DB on Android (E4). Watch SQLite temp-file directory; if `TMPDIR` is missing or read-only, SQLite temp files may fail.
+- Any failure must be reported with the exact error text (kind + message from serialized `JwlError`).
+- Pick → cache (Step 2) then Save copy works end-to-end on phone.
+- Save dialog returns `content://` URI; `parse::<FilePath>()` → `Url`; no filters used; `defaultPath: jwa-merge-test.jwlibrary`.
+- First attempt (`write` + `truncate`, no `create`) succeeded; retry not needed (`optionsUsed` records first).
+- File streams with 64 KiB buffer; source → destination byte-identical (same size, same SHA-256).
+- `.jwlibrary` extension preserved; Android rename-on-overwrite observed.
+- Read-back via `fs.open()` read options succeeds; `readbackError`: null; hashes match.
+- No errors seen; cancel clean; `elapsedMs` filled on device (leave if unrecorded).
+- SPIKE code (rewritten in M4) kept in `src/spike/`, `src-tauri/src/spike.rs`; no manifest/capability changes needed.
+
 
 Open questions (not answered yet):
 - Why Android renames instead of overwriting on an existing name (save dialog may return a fresh content:// path each time, or ContentResolver rejects `wt`+truncate on an existing file descriptor).

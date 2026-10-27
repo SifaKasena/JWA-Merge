@@ -34,7 +34,7 @@ export async function inspectBackup(
   displayName?: string,
 ): Promise<{ result: InspectResponse | null; error: JwlErrorPayload | string | null }> {
   try {
-    const res = await invoke('inspect_backup_cmd', { cache_path: cachePath, display_name: displayName || null }) as InspectResponse;
+    const res = await invoke('inspect_backup_cmd', { cachePath: cachePath, displayName: displayName || null }) as InspectResponse;
     return { result: res, error: null };
   } catch (e: unknown) {
     if (typeof e === 'object' && e !== null && 'kind' in e && 'message' in e) {

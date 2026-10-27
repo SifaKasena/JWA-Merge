@@ -1,5 +1,4 @@
-use jwl_core::{DATA_TABLES, JwlError, inspect_backup};
-use std::path::Path;
+use jwl_core::{DATA_TABLES, inspect_backup};
 
 #[test]
 fn fixtures_inspect_all() {

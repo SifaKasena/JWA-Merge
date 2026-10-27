@@ -124,16 +124,14 @@ pub fn inspect_backup(path: &Path, work_dir: &Path) -> Result<BackupSummary, Jwl
 
 fn find_entry_case_insensitive(archive: &mut zip::ZipArchive<File>, want: &str) -> Option<String> {
     for i in 0..archive.len() {
-        if let Ok(f) = archive.by_index(i) {
-            if let Some(name) = f.enclosed_name() {
-                if name
-                    .as_os_str()
-                    .to_string_lossy()
-                    .eq_ignore_ascii_case(want)
-                {
-                    return Some(name.to_string_lossy().into_owned());
-                }
-            }
+        if let Ok(f) = archive.by_index(i)
+            && let Some(name) = f.enclosed_name()
+            && name
+                .as_os_str()
+                .to_string_lossy()
+                .eq_ignore_ascii_case(want)
+        {
+            return Some(name.to_string_lossy().into_owned());
         }
     }
     None
@@ -144,14 +142,12 @@ fn find_entry_case_insensitive_by_basename(
     want: &str,
 ) -> Option<String> {
     for i in 0..archive.len() {
-        if let Ok(f) = archive.by_index(i) {
-            if let Some(name) = f.enclosed_name() {
-                if let Some(base) = name.file_name() {
-                    if base.to_string_lossy().eq_ignore_ascii_case(want) {
-                        return Some(name.to_string_lossy().into_owned());
-                    }
-                }
-            }
+        if let Ok(f) = archive.by_index(i)
+            && let Some(name) = f.enclosed_name()
+            && let Some(base) = name.file_name()
+            && base.to_string_lossy().eq_ignore_ascii_case(want)
+        {
+            return Some(name.to_string_lossy().into_owned());
         }
     }
     None

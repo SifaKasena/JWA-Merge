@@ -1,4 +1,4 @@
-use crate::manifest::{Manifest, UserDataBackup};
+use crate::manifest::Manifest;
 use serde_json::json;
 
 #[test]

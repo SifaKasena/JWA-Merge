@@ -1,6 +1,3 @@
-use crate::{JwlError, inspect_backup};
-use std::path::Path;
-
 #[test]
 fn work_dir_empty_after_success() {
     // Use the synthetic fixture from common if available; for now verify with empty dir

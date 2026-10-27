@@ -12,6 +12,12 @@ mod backup_tests;
 pub mod merge;
 pub mod model;
 pub mod report;
+pub use report::BackupSummary;
+pub use error::JwlError;
+
+pub fn inspect_backup(path: &std::path::Path, work_dir: &std::path::Path) -> Result<BackupSummary, JwlError> {
+    crate::backup::inspect_backup(path, work_dir)
+}
 pub mod validity;
 
 pub fn version() -> &'static str {

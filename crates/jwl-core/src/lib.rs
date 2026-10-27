@@ -7,6 +7,8 @@ pub mod manifest;
 
 #[cfg(test)]
 mod manifest_tests;
+#[cfg(test)]
+mod backup_tests;
 pub mod merge;
 pub mod model;
 pub mod report;

@@ -1,7 +1,6 @@
 //! Manifest, UserDataBackup — manifest file parsing and unknown-field passthrough.
 use serde::{Deserialize, Serialize};
 use serde_json::Map;
-use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

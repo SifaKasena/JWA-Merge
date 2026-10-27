@@ -1,6 +1,6 @@
 //! JwlError taxonomy (10.4) — typed errors for backup, manifest and database failures.
-use thiserror::Error;
 use serde::{Serialize, Serializer};
+use thiserror::Error;
 
 #[derive(Error, Debug, PartialEq)]
 pub enum JwlError {
@@ -26,15 +26,16 @@ pub enum JwlError {
 
 impl Serialize for JwlError {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where S: Serializer,
+    where
+        S: Serializer,
     {
         use serde::ser::SerializeStruct;
         let kind = match self {
             JwlError::NotAZip => "NotAZip",
             JwlError::MissingEntry(_) => "MissingEntry",
             JwlError::InvalidManifest(_) => "InvalidManifest",
-            JwlError::UnsupportedManifestVersion{..} => "UnsupportedManifestVersion",
-            JwlError::UnsupportedSchemaVersion{..} => "UnsupportedSchemaVersion",
+            JwlError::UnsupportedManifestVersion { .. } => "UnsupportedManifestVersion",
+            JwlError::UnsupportedSchemaVersion { .. } => "UnsupportedSchemaVersion",
             JwlError::MissingTable(_) => "MissingTable",
             JwlError::Io(_) => "Io",
             JwlError::Sqlite(_) => "Sqlite",

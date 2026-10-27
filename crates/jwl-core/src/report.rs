@@ -1,5 +1,5 @@
 //! MergeReport, counts, warnings — progress reporting and result summary.
-use serde::{Serialize};
+use serde::Serialize;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

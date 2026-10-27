@@ -22,5 +22,10 @@ fn unknown_fields_roundtrip() {
     let m: Manifest = serde_json::from_value(j.clone()).unwrap();
     let out = serde_json::to_value(&m).unwrap();
     assert!(out.as_object().unwrap().contains_key("extraTop"));
-    assert!(out["userDataBackup"].as_object().unwrap().contains_key("extraUser"));
+    assert!(
+        out["userDataBackup"]
+            .as_object()
+            .unwrap()
+            .contains_key("extraUser")
+    );
 }

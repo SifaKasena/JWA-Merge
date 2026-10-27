@@ -4,6 +4,9 @@ pub mod database;
 pub mod db_io;
 pub mod error;
 pub mod manifest;
+
+#[cfg(test)]
+mod manifest_tests;
 pub mod merge;
 pub mod model;
 pub mod report;

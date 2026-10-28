@@ -34,3 +34,26 @@ fn note_roundtrip() {
 fn tag_roundtrip() { assert_eq!(jwl_core::model::Tag::COLUMNS.len(), 3); }
 #[test]
 fn user_mark_roundtrip() { assert_eq!(jwl_core::model::UserMark::COLUMNS.len(), 6); }
+#[test]
+fn column_lists_match_approved_facts() {
+    use jwl_core::model::{Location, Note, Tag, UserMark, BlockRange, Bookmark,
+        IndependentMedia, InputField, PlaylistItem, PlaylistItemIndependentMediaMap,
+        PlaylistItemLocationMap, PlaylistItemMarker, PlaylistItemMarkerBibleVerseMap,
+        PlaylistItemMarkerParagraphMap, TagMap, LastModified, TableRow};
+    assert_eq!(Location::COLUMNS, &["LocationId","BookNumber","ChapterNumber","DocumentId","Track","IssueTagNumber","KeySymbol","MepsLanguage","Type","Title","Specialty","Edition"]);
+    assert_eq!(Note::COLUMNS, &["NoteId","Guid","UserMarkId","LocationId","Title","Content","LastModified","BlockType","BlockIdentifier"]);
+    assert_eq!(Tag::COLUMNS, &["TagId","Type","Name"]);
+    assert_eq!(UserMark::COLUMNS, &["UserMarkId","ColorIndex","LocationId","StyleIndex","UserMarkGuid","Version"]);
+    assert_eq!(BlockRange::COLUMNS, &["BlockRangeId","BlockType","Identifier","StartToken","EndToken","UserMarkId"]);
+    assert_eq!(Bookmark::COLUMNS, &["BookmarkId","LocationId","PublicationLocationId","Slot","Title","Snippet","BlockType","BlockIdentifier"]);
+    assert_eq!(IndependentMedia::COLUMNS, &["IndependentMediaId","OriginalFileName","FilePath","MimeType","Hash"]);
+    assert_eq!(InputField::COLUMNS, &["LocationId","TextTag","Value"]);
+    assert_eq!(PlaylistItem::COLUMNS, &["PlaylistItemId","Label","StartTrimOffsetTicks","EndTrimOffsetTicks","Accuracy","EndAction","ThumbnailFilePath"]);
+    assert_eq!(PlaylistItemIndependentMediaMap::COLUMNS, &["PlaylistItemId","IndependentMediaId","DurationTicks"]);
+    assert_eq!(PlaylistItemLocationMap::COLUMNS, &["PlaylistItemId","LocationId","MajorMultimediaType","BaseDurationTicks"]);
+    assert_eq!(PlaylistItemMarker::COLUMNS, &["PlaylistItemMarkerId","PlaylistItemId","Label","StartTimeTicks","DurationTicks","EndTransitionDurationTicks"]);
+    assert_eq!(PlaylistItemMarkerBibleVerseMap::COLUMNS, &["PlaylistItemMarkerId","VerseId"]);
+    assert_eq!(PlaylistItemMarkerParagraphMap::COLUMNS, &["PlaylistItemMarkerId","MepsDocumentId","ParagraphIndex","MarkerIndexWithinParagraph"]);
+    assert_eq!(TagMap::COLUMNS, &["TagMapId","PlaylistItemId","LocationId","NoteId","TagId","Position"]);
+    assert_eq!(LastModified::COLUMNS, &["LastModified"]);
+}

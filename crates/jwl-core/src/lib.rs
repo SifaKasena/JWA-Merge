@@ -14,6 +14,8 @@ mod hygiene_tests;
 mod manifest_tests;
 pub mod merge;
 pub mod model;
+
+pub use model::TableRow;
 pub mod report;
 pub use error::JwlError;
 pub use report::BackupSummary;

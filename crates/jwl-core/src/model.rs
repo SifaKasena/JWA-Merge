@@ -385,3 +385,38 @@ impl TableRow for PlaylistItemMarkerParagraphMap {
             Value::Integer(self.paragraph_index), Value::Integer(self.marker_index_within_paragraph)]
     }
 }
+pub const READ_ORDER: &[&str] = &[
+    "BlockRange","Bookmark","IndependentMedia","InputField","Location","Note","PlaylistItem",
+    "PlaylistItemIndependentMediaMap","PlaylistItemLocationMap","PlaylistItemMarker",
+    "PlaylistItemMarkerBibleVerseMap","PlaylistItemMarkerParagraphMap","Tag","TagMap","UserMark",
+];
+pub const WRITE_ORDER: &[&str] = &[
+    "Location","UserMark","Tag","Note","IndependentMedia","PlaylistItem",
+    "PlaylistItemIndependentMediaMap","PlaylistItemLocationMap","PlaylistItemMarker",
+    "PlaylistItemMarkerBibleVerseMap","PlaylistItemMarkerParagraphMap","TagMap",
+    "InputField","Bookmark","BlockRange",
+];
+
+#[cfg(test)]
+mod order_tests {
+    use super::{READ_ORDER, WRITE_ORDER};
+    #[test]
+    fn both_have_15_no_dups() {
+        assert_eq!(READ_ORDER.len(), 15);
+        assert_eq!(WRITE_ORDER.len(), 15);
+        let ro: std::collections::BTreeSet<_> = READ_ORDER.iter().copied().collect();
+        let wo: std::collections::BTreeSet<_> = WRITE_ORDER.iter().copied().collect();
+        assert_eq!(ro, wo);
+    }
+    #[test]
+    fn write_order_parents_before_children() {
+        let w = WRITE_ORDER;
+        let idx = |n: &str| w.iter().position(|&x| x == n).unwrap();
+        assert!(idx("Location") < idx("UserMark"));
+        assert!(idx("Location") < idx("Note"));
+        assert!(idx("Location") < idx("Bookmark"));
+        assert!(idx("UserMark") < idx("BlockRange"));
+        assert!(idx("Tag") < idx("TagMap"));
+        assert!(idx("Note") < idx("TagMap"));
+    }
+}

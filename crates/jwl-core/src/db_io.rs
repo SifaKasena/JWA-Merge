@@ -3,23 +3,9 @@ use crate::error::JwlError;
 use rusqlite::Connection;
 use std::collections::BTreeMap;
 
-pub const DATA_TABLES: &[&str] = &[
-    "Location",
-    "Note",
-    "Tag",
-    "TagMap",
-    "BlockRange",
-    "Bookmark",
-    "UserMark",
-    "InputField",
-    "IndependentMedia",
-    "PlaylistItem",
-    "PlaylistItemIndependentMediaMap",
-    "PlaylistItemLocationMap",
-    "PlaylistItemMarker",
-    "PlaylistItemMarkerBibleVerseMap",
-    "PlaylistItemMarkerParagraphMap",
-];
+use crate::model::{READ_ORDER, WRITE_ORDER};
+
+pub const DATA_TABLES: &[&str] = READ_ORDER;
 
 pub fn count_tables(conn: &Connection) -> Result<BTreeMap<String, u64>, JwlError> {
     let mut counts: BTreeMap<String, u64> = BTreeMap::new();

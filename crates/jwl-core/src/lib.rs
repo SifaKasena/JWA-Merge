@@ -41,3 +41,4 @@ mod tests {
         assert!(!version().is_empty());
     }
 }
+pub use crate::database::Database;

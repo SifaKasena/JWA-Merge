@@ -3,7 +3,7 @@ use crate::error::JwlError;
 use rusqlite::Connection;
 use std::collections::BTreeMap;
 
-use crate::model::{READ_ORDER, WRITE_ORDER};
+use crate::model::READ_ORDER;
 
 pub const DATA_TABLES: &[&str] = READ_ORDER;
 

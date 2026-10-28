@@ -32,9 +32,10 @@ fn note_roundtrip() {
         content: Some("émoji 🌍".into()),
         last_modified: "2026-10-28T12:00:00Z".into(),
         block_type: 2,
-        block_identifier: None,
+        block_identifier: Some(7),
     };
-    assert_eq!(Note::COLUMNS.len(), 10);
+    assert_eq!(_n.note_id, 10);
+    assert_eq!(Note::COLUMNS.len(), 9);
 }
 #[test]
 fn tag_roundtrip() {

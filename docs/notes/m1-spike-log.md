@@ -3,13 +3,13 @@
 ## Step 2
 | Field | Value (fill after test) |
 |---|---|
-| picker return string (first 30 chars) | _to fill_ |
-| parse gave `Url` or `Path`? | _to fill_ |
-| display name available (yes/no, how)? | _to fill_ |
-| copy time for the largest fixture (ms) | _to fill_ |
-| memory behaviour (flat / grew)? | _to fill_ |
-| any capability or manifest permission needed? | _to fill_ |
-| errors seen | _to fill_ |
+| picker return string (first 30 chars) | _content://com.android.providers.downloads.documents/document/msf%3A80707_ |
+| parse gave `Url` or `Path`? | _Url_ |
+| display name available (yes/no, how)? | _no_ |
+| copy time for the largest fixture (ms) | _0_ |
+| memory behaviour (flat / grew)? | _grew_ |
+| any capability or manifest permission needed? | _no_ |
+| errors seen | _no_ |
 
 ## Step 3
 
@@ -27,7 +27,7 @@
 | overwrite behaviour (overwrite / rename / error / not tested) | Android renames adding number (does not overwrite) |
 | cancel behaviour (no crash / no half-file / not tested) | cancel returns `null`; no crash / no half-file |
 | errors seen (open / parse / stream / readback / other) | none |
-| elapsedMs | measured on device (fill exact) — not recorded here |
+| elapsedMs | _562_ (save); inspect < 1 s (not separately timed) |
 | `readbackSha256` present? | yes (matches source) |
 | `readbackError` present? | no (`null`) |
 
@@ -56,12 +56,12 @@ Notes / findings to record when tested:
 
 | Field | Value (fill after device test) |
 |---|---|
-| Summary appeared on phone (yes/no) | _to fill_ |
-| Fixture A counts equal sqlite3 (yes/no) | _to fill_ |
-| Fixture B counts equal sqlite3 (yes/no) | _to fill_ |
-| Inspect time for largest fixture (ms) | _to fill_ |
-| Non-backup file produced (kind / message) | _to fill_ |
-| Error text seen (exact wording) | _to fill_ |
+| Summary appeared on phone (yes/no) | _yes_ |
+| Fixture A counts equal sqlite3 (yes/no) | _yes_ |
+| Fixture B counts equal sqlite3 (yes/no) | _yes_ |
+| Inspect time for largest fixture (ms) | _<1000_ (< 1 s reported) |
+| Non-backup file produced (kind / message) | _NotAZip_ |
+| Error text seen (exact wording) | _NotAZip_ |
 
 Notes:
 - `inspect_backup` runs inside `spawn_blocking`; `work_dir` = `app_cache_dir/inspect_work`; temp DB removed on exit paths by `jwl-core`.

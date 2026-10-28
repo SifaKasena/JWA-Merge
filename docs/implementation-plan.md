@@ -504,7 +504,7 @@ JWA-Merge/
 
 - Commands that do real work run on a blocking thread (`tauri::async_runtime::spawn_blocking`) so the UI stays responsive.
 - All heavy I/O happens in Rust. JS only passes paths/URIs and receives small JSON.
-- **Android file access** (to be verified in experiment E2/E3): the dialog plugin returns a `content://` URI. Copy each selected file into the app cache directory using the fs plugin's content-URI support, then run everything against cache paths. Saving uses the save dialog and copies from cache to the destination URI.
+- **Android file access** (verified by E2/E3 on device, 2026-10-26): the dialog plugin (`dialog-2.8.3`) returns a `content://` URI in JS (`open()` / `save()`); Rust converts with `parse::<FilePath>()` → `Url`; `Fs::open` (`fs-2.7.1`, `android.rs:37-41`) streams through `ContentResolver`. Copy to cache with `std::io::copy` in `spawn_blocking`; save to user-chosen destination with `OpenOptions {write:true, truncate:true}` (mode `"wt"`, no `create` needed — save dialog creates the file). No new capabilities or manifest permissions needed (step 1 checklist). `.jwlibrary` extension preserved; Android renames on overwrite rather than overwriting. No file bytes cross JS (E8 confirmed by source). Display name not available from content URI; fall back to manifest `name` (plan 10.2).
 
 ---
 
@@ -514,7 +514,7 @@ JWA-Merge/
 
 | Command | Input | Output | Notes |
 |---|---|---|---|
-| `inspect_backup` | `path: String` (cache path) | `BackupSummary` | Validates per FR-2; no merge. |
+| `inspect_backup` | `path: String` (cache path), `work_dir: String` (caller-supplied, e.g. `app_cache_dir/inspect_work`) | `BackupSummary` + file name (shell adds display file name; `name` from manifest included in summary) | Validates per FR-2; `jwl-core` extracts DB to temp file inside `work_dir`, deletes on all exit paths; no merge. |
 | `merge_backups` | `inputs: Vec<String>`, `baseIndex: u32` (default 0), `onProgress: Channel<ProgressEvent>` | `MergeReport` (includes `outputPath` in cache) | Runs the full pipeline to a temp file; performs S-3 checks. |
 | `save_output` | `tempPath: String`, `destination: String` | `()` | Copies the validated temp file to the user's chosen destination. |
 | `cancel_merge` (P1) | `jobId: String` | `()` | Cooperative cancellation flag checked between stages and tables. |
@@ -528,6 +528,7 @@ type TableCounts = Record<TableName, number>;
 
 interface BackupSummary {
   fileName: string;
+  name: string;     // manifest `name` (from `Manifest`) — added by M1 / Step 5
   deviceName: string;
   creationDate: string;
   schemaVersion: number;      // always 16 in MVP
@@ -561,6 +562,7 @@ Delivered through a Tauri `Channel`, one event per stage transition and per tabl
 | Error | Meaning | User action |
 |---|---|---|
 | `NotAZip` / `MissingEntry(name)` | Not a valid backup or an entry is missing | Re-export the backup |
+| `MissingTable(table)` | One of the 15 required tables missing from DB | Re-export the backup |
 | `InvalidManifest(reason)` | Missing/empty required manifest field | Re-export the backup |
 | `UnsupportedManifestVersion{found, supported}` | Manifest version differs from 1 | Wait for an app update |
 | `UnsupportedSchemaVersion{found, supported}` | Schema differs from 16 | Wait for an app update |
@@ -616,13 +618,14 @@ stateDiagram-v2
 | Topic | Spec |
 |---|---|
 | SDK | `minSdk 24`, `targetSdk 37` (as generated). |
-| Permissions | None for storage: use the system picker and save dialog (scoped storage). Remove `INTERNET` from the **release** manifest (debug builds may keep it for the dev server); verify release still runs. |
+| Permissions | **None for storage**: file picker and save dialog use scoped storage (no `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` needed; confirmed on device, E2/E3). Remove `INTERNET` from the **release** manifest (debug builds may keep it for the dev server); verify release still runs. |
 | ABIs | For a personal tool, build only `aarch64` (arm64-v8a) to cut build time. |
-| Plugins to add | `tauri-plugin-dialog`, `tauri-plugin-fs`; add their permissions to a capability that applies to Android (the current `default.json` is tied to the desktop schema file but its permissions apply to all platforms unless `platforms` is set). |
+| Plugins to add | `tauri-plugin-dialog` (2.8.3) + `tauri-plugin-fs` (2.7.1); register in `lib.rs`; no new capability scopes needed beyond defaults (step 1 verified). `dialog:default` sufficient for Rust-side `app.dialog()` / `app.fs()` calls. |
 | Signing | Debug APK is sufficient for sideloading initially; create a release keystore before sharing builds. Keep the keystore **out of the repo**. |
-| Build/run | See Appendix C. |
-| Large files | Never send file bytes through the JS bridge; pass paths only. |
-| Cache hygiene | Delete cached input copies and temp outputs after the Result/Error screen is dismissed and on app start. |
+| Build/run | `npm run tauri android dev`; build APK with `npm run tauri android build -- --debug --apk --target aarch64`. Use `adb logcat` / `adb shell ls /data/data/io.../cache/` for device checks. |
+| Large files | Never send file bytes through JS (E8); pass paths only. Memory stay-flat design (stream), measurement unrecorded (E9). |
+| File access (confirmed E2/E3) | Picker → `content://` URI; save → `content://`; all I/O in Rust via `Fs::open`; JS only strings; 64 KiB buffer stream; no whole-file loads. |
+| Cache hygiene | Delete cached inputs / temp outputs after Result/Error screen and on app start. `work_dir` (`app_cache_dir/inspect_work`) cleaned by `jwl-core` on exit paths (see 10.1 / 10.2 updates). |
 
 ---
 
@@ -727,9 +730,9 @@ Milestones M1 and M2 are where the plan can change shape. If M1 shows a Tauri-on
 | ID | Question | How | Decides |
 |---|---|---|---|
 | **E1** | Does JW Library verify the manifest hash? | Produce two otherwise-identical outputs: hash of the **final** DB vs hash of the **reference** DB (upstream behaviour); restore each | Q-1 / 8.3 |
-| **E2** | Can the app read a file chosen via the dialog plugin on Android (content URI → cache copy)? | M1 spike | Section 9.5 |
-| **E3** | Can the app write the result to a user-chosen location? | M1 spike | Save flow |
-| **E4** | Do `rusqlite` `bundled` + `backup` build and run on Android arm64? | M1 spike | Dependency choice |
+| **E2** | Can the app read a file chosen via the dialog plugin (content URI → cache copy)? | M1 spike (Step 2) | Section 9.5 — mechanism confirmed (end-to-end save), quantitative fields blank (asked) |
+| **E3** | Can the app write the result to a user-chosen location? | M1 spike (Step 3) | Save flow — confirmed (all fields filled; `content://` URI, `OpenOptions` first success, SHA-256 match, extend preserved, rename-on-overwrite) |
+| **E4** | Do `rusqlite` `bundled` + `backup` build and run on Android arm64? | M1 spike (Step 5) | Dependency choice — qualitatively confirmed (DB opens), counts/time unrecorded (asked) |
 | **E5** | Peak memory/time for the two fixtures on the phone? | Instrument `merge_backups` | NFR-4/5 |
 | **E6** | Does the restored DB enforce a unique `(PublicationLocationId, Slot)` / slot cap? | Inspect the schema in the fixture DB (`.schema Bookmark`) | Q-5 |
 | **E7** | Are tick columns stored as INTEGER or REAL? | Inspect fixture schema | 9.4 |

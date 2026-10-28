@@ -36,6 +36,15 @@ Port of the C# project DavidIQ/JWLMerge (MIT). Personal tool, Android only, full
 8. Keep core logic testable on a laptop with plain `cargo test`; don't make it depend on Android.
 9. Match the plan: one struct per table, explicit column lists (no reflection), `i64` ids, `Option<T>` for nullable columns.
 
+## M1 device-spike commands / quirks (2026-10-26)
+
+- Run on phone: `npm run tauri android dev`; build APK `npm run tauri android build -- --debug --apk --target aarch64`.
+- Device check: `adb logcat`; verify cache `adb shell ls /data/data/io.../cache/`; read back saved file `adb shell content query` or file-manager.
+- Plugin versions installed: `tauri-plugin-dialog` 2.8.3, `tauri-plugin-fs` 2.7.1 (`Fs::open` `android.rs:37-41`).
+- Tauri command convention (from `CLAUDE.md` / project rules, kept): Rust params snake_case; TS `invoke` keys camelCase; data structs `#[serde(rename_all = "camelCase")]`; never `#[tauri::command(rename_all = "snake_case")]`.
+- Quirk: `FilePath::parse::<FilePath>()` handles `content://` as `Url`; save-dialog writes work with `write+truncate` (no `create` needed); Android renames on overwrite; no new manifest permissions.
+- Spike code (`// SPIKE`) lives in `src/spike/` and `src-tauri/src/spike.rs`; to be rewritten in M4 (see docs/experiments.md inventory).
+
 ## Testing
 
 - Write tests first for each merge rule in plan section 7.4, using small in-memory databases.
@@ -62,3 +71,13 @@ Five canonical roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-fo
 ### Domain docs
 
 Single-context (`docs/GLOSSARY.md` + `docs/adr/`). See `docs/agents/domain.md`.
+
+## Tauri command conventions
+
+- Rust command parameters are snake_case; the TypeScript `invoke` call must use camelCase keys
+  (Tauri's default conversion). Example: Rust `cache_path` / `display_name` →
+  `invoke("inspect_backup_cmd", { cachePath, displayName })`. Never use snake_case keys in `invoke`.
+- Data structs sent to or from the frontend use `#[serde(rename_all = "camelCase")]`, and the TS
+  types mirror those camelCase names. Don't use `#[tauri::command(rename_all = "snake_case")]`.
+- When adding or changing a command, update the TS wrapper in the same change, and check that the
+  argument keys in `invoke` match the Rust parameter names converted to camelCase.

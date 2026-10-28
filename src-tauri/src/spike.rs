@@ -1,6 +1,104 @@
+use jwl_core::{JwlError, inspect_backup};
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InspectResponse {
+    pub file_name: String,
+    pub device_name: String,
+    pub creation_date: String,
+    pub schema_version: i32,
+    pub has_media: bool,
+    pub counts: BTreeMap<String, u64>,
+}
+
+// Testable logic: reject any cache_path not inside cache_dir after canonicalising both.
+fn inspect_cached(
+    cache_dir: &Path,
+    work_dir: &Path,
+    cache_path: &Path,
+    display_name: Option<String>,
+) -> Result<InspectResponse, JwlError> {
+    let canonical_cache = std::fs::canonicalize(cache_dir)
+        .map_err(|e| JwlError::Io(format!("canonicalize cache_dir: {e}")))?;
+    let canonical_path = std::fs::canonicalize(cache_path)
+        .map_err(|e| JwlError::Io(format!("canonicalize cache_path: {e}")))?;
+    if !canonical_path.starts_with(&canonical_cache) {
+        return Err(JwlError::Io(format!(
+            "cache_path not inside cache_dir: {cache_path:?}"
+        )));
+    }
+    let summary = inspect_backup(&canonical_path, work_dir)?;
+    Ok(InspectResponse {
+        file_name: display_name.unwrap_or_else(|| summary.file_name.clone()),
+        device_name: summary.device_name,
+        creation_date: summary.creation_date,
+        schema_version: summary.schema_version,
+        has_media: summary.has_media,
+        counts: summary.counts,
+    })
+}
+
+// SPIKE: Step 5 command — inspect_backup (testable logic already in inspect_cached).
+#[tauri::command]
+pub async fn inspect_backup_cmd(
+    cache_path: String,
+    display_name: Option<String>,
+    app: tauri::AppHandle,
+) -> Result<InspectResponse, JwlError> {
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let cache_dir: PathBuf = app_clone
+            .path()
+            .app_cache_dir()
+            .map_err(|e| JwlError::Io(format!("app_cache_dir: {e}")))?;
+        let work_dir = cache_dir.join("inspect_work");
+        std::fs::create_dir_all(&work_dir)
+            .map_err(|e| JwlError::Io(format!("create work_dir: {e}")))?;
+        inspect_cached(&cache_dir, &work_dir, Path::new(&cache_path), display_name)
+    })
+    .await
+    .map_err(|e| JwlError::Io(format!("spawn_blocking: {e}")))?
+}
+
+#[cfg(test)]
+mod inspect_tests {
+    use super::*;
+
+    #[test]
+    fn reject_dotdot_escape() {
+        let tmp = std::env::temp_dir();
+        let cache = tmp.join("t_inspect_c");
+        let work = tmp.join("t_inspect_w");
+        std::fs::create_dir_all(&cache).unwrap();
+        std::fs::create_dir_all(&work).unwrap();
+        let bad = cache
+            .join("sub")
+            .join("..")
+            .join("..")
+            .join("etc")
+            .join("passwd");
+        let res = inspect_cached(&cache, &work, &bad, None);
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn reject_absolute_outside() {
+        let tmp = std::env::temp_dir();
+        let cache = tmp.join("t_abs_c");
+        let work = tmp.join("t_abs_w");
+        std::fs::create_dir_all(&cache).unwrap();
+        std::fs::create_dir_all(&work).unwrap();
+        let outside = PathBuf::from("/etc/passwd");
+        let res = inspect_cached(&cache, &work, &outside, None);
+        assert!(res.is_err());
+    }
+}
+
 use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
-use std::path::PathBuf;
 use tauri::Manager;
 use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
 

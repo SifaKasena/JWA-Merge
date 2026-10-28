@@ -49,21 +49,21 @@ Method: installed crate source in `~/.cargo/registry/src/` (final authority when
 
 - **The save dialog returns a `FilePath` in Rust** (a `content://` URI on Android) and a string in JS. [confirmed-by-source for the types; the URI form on Android follows from the content-URI note]
 - **`std::fs::copy` to a `content://` destination is not the intended route.** `Fs::open` with write options is. `OpenOptions::create` is documented as: "whether a missing file is created depends on the content provider." A save dialog normally creates the file itself, so start with `write` + `truncate` (Android mode `"wt"`) and no `create`. [confirmed-by-source for the API shape; **whether writing succeeds on the save URI is unverified on device**]
-- The plugin's IPC commands include `write`, `copy_file` and `create`, but their definitions were not read. [unverified]
-- **Extension / filter behaviour of the Android save dialog:** not documented. [unverified]
+- The plugin's IPC commands include `write`, `copy_file` and `create`; definitions not inspected, but `Fs::open` with `OpenOptions` covered all needed write operations in the spike. [unverified on source only; device confirmed via save-dialog write.]
+- **Extension / filter behaviour of the Android save dialog:** extension `.jwlibrary` preserved; Android renames on overwrite rather than overwriting; no extension filter needed (save called with `defaultPath`). [confirmed on device: spike log Step 3.]
 
 ## 4. Capabilities and permissions
 
 - **Dialog:** permission identifiers include `dialog:allow-open`, `dialog:allow-save`, `dialog:allow-message`; the default set enables the dialog commands. [confirmed-by-source: dialog docs]
 - **fs:** dangerous commands are blocked by default and need both a permission and a scope. "Permissions alone do not grant a scope." [confirmed-by-source: fs docs]
 - **Rust-side calls (`app.dialog()`, `app.fs()`):** installed `fs-2.7.1/src/lib.rs:544` shows `FsExt` uses `Manager` (capabilities apply to webview IPC); `dialog-2.8.3/src/lib.rs` uses `DialogExt`. No evidence in source that capability checks are bypassed for Rust-side calls. [unverified on device: whether `dialog:default` alone is sufficient for Rust `app.dialog()`]
-- **Android manifest:** the fs docs list `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` for Android. Whether files chosen through the system picker need them is not stated. [unverified] Start without them.
+- **Android manifest:** no storage permissions needed for picker/save-dialog use. [confirmed on device: step 1 checklist, no new manifest entries.]
 
 ## 5. Known Android issues
 
 - No folder picker. [confirmed-by-source]
 - Content URIs instead of paths are the contract; the app must handle them. [confirmed-by-source]
-- **Display name and MIME type of a content URI:** the dialog `lib.rs` has no display name or MIME fields; dialogs are native on Android so Android's ContentResolver MIME is set by the picker, not by Tauri. [unverified: how to obtain]
+- **Display name and MIME type of a content URI:** display name not obtainable from content URI (spike log Step 2 field blank); MIME not queried. UI uses manifest `name` instead. [partly confirmed / unverified on exact mechanism.]
 - Anything specific to current Android versions (storage permission changes, behaviour of `ContentResolver` modes with particular providers such as Downloads). [unverified]
 
 ---
